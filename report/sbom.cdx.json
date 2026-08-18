@@ -1,0 +1,112 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-17T10:57:49.733Z",
+    "component": {
+      "type": "device",
+      "name": "RL-100",
+      "version": ""
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "DEV",
+      "type": "application",
+      "name": "RL-100",
+      "version": "",
+      "properties": [
+        {
+          "name": "tra:provenance",
+          "value": "unspecified"
+        }
+      ]
+    },
+    {
+      "bom-ref": "C-1",
+      "type": "device",
+      "name": "Radar front-end & signal processing",
+      "version": "",
+      "properties": [
+        {
+          "name": "tra:provenance",
+          "value": "unspecified"
+        }
+      ]
+    },
+    {
+      "bom-ref": "C-2",
+      "type": "device",
+      "name": "MCU (STM32H7)",
+      "version": "",
+      "properties": [
+        {
+          "name": "tra:provenance",
+          "value": "STMicroelectronics"
+        }
+      ]
+    },
+    {
+      "bom-ref": "C-4",
+      "type": "device",
+      "name": "Local HMI",
+      "version": "",
+      "properties": [
+        {
+          "name": "tra:provenance",
+          "value": "unspecified"
+        }
+      ]
+    },
+    {
+      "bom-ref": "C-5",
+      "type": "device",
+      "name": "Power management",
+      "version": "",
+      "properties": [
+        {
+          "name": "tra:provenance",
+          "value": "unspecified"
+        }
+      ]
+    },
+    {
+      "bom-ref": "C-6",
+      "type": "device",
+      "name": "External QSPI flash",
+      "version": "",
+      "properties": [
+        {
+          "name": "tra:provenance",
+          "value": "unspecified"
+        }
+      ]
+    },
+    {
+      "bom-ref": "C-3",
+      "type": "application",
+      "name": "Firmware / RTOS",
+      "version": "",
+      "properties": [
+        {
+          "name": "tra:provenance",
+          "value": "unspecified"
+        }
+      ]
+    },
+    {
+      "bom-ref": "C-7",
+      "type": "device",
+      "name": "Secure key storage",
+      "version": "",
+      "properties": [
+        {
+          "name": "tra:provenance",
+          "value": "STMicroelectronics"
+        }
+      ]
+    }
+  ],
+  "vulnerabilities": []
+}

@@ -1,0 +1,160 @@
+{
+  "device": [
+    {
+      "id": "AS-3",
+      "text": "The firmware update mechanism checks both the cryptographic signature and the version of an incoming firmware image before applying it. Rollback to an older (previously valid) signed firmware version is prevented.",
+      "confidence": "high"
+    },
+    {
+      "id": "AS-4",
+      "text": "On power loss, the device de-energizes and the 4-20 mA output transitions to a defined fault condition rather than holding the last measured value. On internal measurement or self-diagnostic failure, the analog output indicates a defined fault current. Loss of HART or Modbus communication alone does not affect the primary measurement output: the device continues measuring and driving the 4-20 mA output independently of communication status. Process measurement is assumed available unless a device fault is detected.",
+      "confidence": "medium"
+    },
+    {
+      "id": "AS-5",
+      "text": "The 4-20 mA loop is intended to implement NAMUR NE43-compatible fault signaling: normal operating range 4-20 mA, with a defined out-of-range fault current for diagnostic/fault conditions (upscale/downscale direction may be configurable). Exact fault-current values are not yet finalized, but the device shall not remain at an undefined or last-held value during a detected device fault.",
+      "confidence": "medium"
+    },
+    {
+      "id": "AS-9",
+      "text": "Secure key storage is assumed present via the STM32H7's built-in capability. Secure boot and hardware root of trust are NOT assumed present (worst-case), to be implemented only if the TRA determines they are needed. Firmware images are assumed to be signed (signed binaries).",
+      "confidence": "high"
+    },
+    {
+      "id": "AS-11",
+      "text": "The radar front-end/signal-processing chain (C-1) performs measurement plausibility checks: echo strength validation, cross-cycle consistency checks, signal quality assessment, and detection of invalid/saturated measurement conditions. It is not designed as a dedicated anti-spoofing detection system; a sophisticated attacker generating a plausible reflected radar signal is not specifically countered.",
+      "confidence": "high"
+    },
+    {
+      "id": "AS-13",
+      "text": "The device does not implement dedicated fault-injection/voltage-glitch resistance mechanisms (e.g. active glitch detection, voltage monitoring for security decisions, clock anomaly detection, fault-injection sensors, certified tamper-resistant hardware) beyond the standard protections of the selected MCU and PCB design. This is an acknowledged, currently out-of-scope design area for the first product version, not an oversight.",
+      "confidence": "high"
+    },
+    {
+      "id": "AS-14",
+      "text": "The firmware image stored on the external QSPI flash (C-6) is not encrypted at rest. An attacker with physical access to the QSPI flash can read the firmware image; firmware confidentiality is therefore limited to physical/procedural protections. This does not affect firmware integrity, which is protected separately by the signature and version checks enforced at update time (AS-3).",
+      "confidence": "high"
+    },
+    {
+      "id": "AS-15",
+      "text": "Calibration/configuration data (tank height, medium type, damping, output scaling) is stored in a dedicated area of internal MCU flash/NVM, with CRC integrity protection and versioning checked at startup (corrupted or incompatible data is detected before use, not silently applied).",
+      "confidence": "medium"
+    },
+    {
+      "id": "AS-16",
+      "text": "The event/diagnostic log is a local circular buffer in NVM (approx. 500-1000 recent events, oldest entries overwritten at capacity), storing timestamp/sequence, event type/severity, and device state; security-relevant events (login attempts, configuration changes, firmware updates, service-mode access) are logged where feasible. The log is CRC-protected against accidental corruption but is not a tamper-proof/audit-grade record. Clearing the log requires Maintenance/Service privilege and itself always creates a log entry (a clear action cannot itself go unrecorded). The log is exportable read-only via the Ethernet service interface and/or HART/Modbus diagnostics.",
+      "confidence": "medium"
+    },
+    {
+      "id": "AS-17",
+      "text": "The MCU's debug/programming interfaces (JTAG/SWD) are enabled during development and manufacturing but are intended to be disabled or access-protected (MCU readout protection, RDP) in production firmware before a unit ships. Recovering debug access in the field requires a controlled manufacturer service procedure (the Manufacturer-support role per AS-1), not open/unrestricted access. The exact readout protection level and the recovery/debug process itself are still open implementation decisions (see REQC006); the production device is not intended to expose unrestricted debug access.",
+      "confidence": "medium"
+    },
+    {
+      "id": "AS-18",
+      "text": "An independent hardware watchdog is assumed present. A firmware hang, crash, task deadlock, or other loss of application control is intended to be detected by the watchdog and cause a device reset; the analog output stage is intended to transition to the defined fail-safe fault current condition (per AS-4/AS-5) during the watchdog-triggered reset and restart sequence, rather than holding the last measured value indefinitely. The design objective is that a firmware failure produces a detectable device fault, not a potentially misleading stale measurement.",
+      "confidence": "medium"
+    },
+    {
+      "id": "AS-19",
+      "text": "The production bootloader is stored in a write-protected region of the MCU's internal flash; once the device leaves manufacturing/provisioning, the bootloader cannot be modified through the normal firmware-update mechanism. The bootloader verifies the authenticity and version of the application firmware before transferring execution to it; the firmware-signing verification key and the mechanisms protecting the bootloader/root of trust are provisioned during manufacturing. The bootloader is therefore part of the device's trusted computing base / root-of-trust chain, not protected merely by the application firmware's own signature check. This does not imply a full hardware secure-boot architecture: AS-9 remains valid (no hardware-enforced boot-time chain of trust is assumed). Bypass of this flash write-protection via debug access, fault injection, or a compromised manufacturing/provisioning process are separate considerations, not covered by this assumption.",
+      "confidence": "high"
+    }
+  ],
+  "system": [
+    {
+      "id": "AS-1",
+      "text": "The RL-100 implements a simple hierarchical role model (not enterprise RBAC), with no individual named user accounts: Operator (read-only access to measurements, status, basic diagnostics), Maintenance technician (parameterization, calibration, diagnostic-event acknowledgement), Service engineer (firmware updates, advanced diagnostics, communication settings, backup/restore), Manufacturer support (factory recovery, bootloader/service mode, security-related maintenance, manufacturing/RMA functions).",
+      "confidence": "high"
+    },
+    {
+      "id": "AS-2",
+      "text": "Role-specific credentials are alphanumeric codes up to 20 characters (shared per-role service codes), not certificates or per-user passwords.",
+      "confidence": "high"
+    },
+    {
+      "id": "AS-7",
+      "text": "HART (IF-2) configuration and parameterization writes require Maintenance-level authentication, consistent with the local HMI privilege model (AS-1); read access to measurement values and basic diagnostics is available without authentication. The exact authentication mechanism (password, PIN, service credential, or another method) has not yet been finalized.",
+      "confidence": "medium"
+    },
+    {
+      "id": "AS-8",
+      "text": "The Ethernet service interface (IF-4) is intended to use authenticated, encrypted sessions (TLS or an equivalent authenticated encrypted transport), protecting configuration data, credentials, diagnostics, and firmware-update traffic in transit. The specific protocol and certificate/key management architecture have not yet been defined; for the initial TRA, IF-4 is treated as an authenticated and encrypted service interface, with the cryptographic implementation as an open design item.",
+      "confidence": "medium"
+    },
+    {
+      "id": "AS-10",
+      "text": "Modbus RTU (IF-3) write access to operational configuration registers (range, damping, output behavior) is not protected by any device-level authentication mechanism. The intended protection model relies on the plant/control-system environment (physical access control, network segmentation, control-system access control) rather than the Modbus protocol itself. Calibration, firmware update, and security-critical configuration remain non-writable via Modbus.",
+      "confidence": "high"
+    },
+    {
+      "id": "AS-12",
+      "text": "The local HMI (IF-6) implements rate limiting for failed PIN attempts: a limited number of consecutive failed attempts (e.g. 5), increasing retry delay after repeated failures, and a temporary lockout after excessive failed attempts (no permanent device lock requiring factory recovery). Unlimited PIN attempts are not possible.",
+      "confidence": "high"
+    }
+  ],
+  "environment": [
+    {
+      "id": "AS-6",
+      "text": "The Modbus RTU/RS-485 interface (IF-3) is assumed to support multidrop operation: the RL-100 may share a bus segment with multiple other field devices connected to the same master. IF-3 should be modeled as a shared adjacent network segment where other devices on the bus cannot automatically be assumed to be trusted.",
+      "confidence": "medium"
+    }
+  ],
+  "operational": [],
+  "attacker": [
+    {
+      "id": "ATK-1",
+      "name": "Casual local operator or maintainer",
+      "capability": 1,
+      "access": "local",
+      "motivation": "Convenience, curiosity, or accidental misuse",
+      "resources": "Normal on-site access and knowledge of default configuration",
+      "text": "A legitimate operator or maintainer without malicious intent. The user guide recommends changing default credentials and restricting physical/service-port access, but neither is technically enforced, so accidental misuse or leftover default credentials are realistic, not just theoretical."
+    },
+    {
+      "id": "ATK-2",
+      "name": "Intentional onsite attacker with temporary physical access",
+      "capability": 2,
+      "access": "physical",
+      "motivation": "Tampering, sabotage, or data extraction",
+      "resources": "Portable tools, a short physical access window, public hardware guides",
+      "text": "A determined but not highly specialized attacker who gains temporary physical access to the device on-site, including the possibility of using the local Ethernet or USB-C service ports to alter configuration, copy firmware, or recover basic secrets, since physical/service-port access is only restricted by procedural guidance, not technical enforcement."
+    },
+    {
+      "id": "ATK-3",
+      "name": "Intentional attacker via commissioning or engineering laptop",
+      "capability": 2,
+      "access": "local",
+      "motivation": "Personal gain, sabotage, or targeted disruption",
+      "resources": "Portable tooling, public exploit knowledge, temporary connection during commissioning",
+      "text": "A compromised or malicious laptop connected during commissioning (UC-02) via the local service interface. Even though the device has no plant-network exposure, this is a realistic vector because the laptop itself may already be compromised before connecting."
+    },
+    {
+      "id": "ATK-4",
+      "name": "Skilled lab attacker with off-site device acquisition",
+      "capability": 4,
+      "access": "physical",
+      "motivation": "Build reusable exploits or recover high-value secrets",
+      "resources": "Own device samples, hardware labs, firmware analysis toolchain, fault-injection tooling",
+      "text": "Goes beyond the SL-C 2 certification baseline (which only needs to defeat SL-1/SL-2 attackers). Secure boot and hardware root of trust are still open decisions (not assumed present), so a purchased unit could realistically be reverse-engineered off-site to find firmware vulnerabilities later reused against fielded devices. Secure key storage is assumed present (STM32H7 built-in capability) and firmware updates are signature- and version-checked with rollback prevented, which narrows but does not eliminate this risk since a lab attacker may still find implementation flaws or side channels. Modeled to support the residual-risk acceptance process, not as a certification requirement."
+    },
+    {
+      "id": "ATK-5",
+      "name": "Skilled OT intrusion team or malicious integrator",
+      "capability": 4,
+      "access": "local",
+      "motivation": "Deliberate process manipulation or sustained intrusion",
+      "resources": "IACS-specific knowledge, custom tooling, time for reconnaissance",
+      "text": "Goes beyond the SL-C 2 certification baseline. A malicious or coerced commissioning engineer/integrator with real IACS knowledge could deliberately manipulate firmware or safety-relevant parameters, which is particularly significant given the device's SIL-certified measurement function. Modeled to support the residual-risk acceptance process, not as a certification requirement."
+    },
+    {
+      "id": "ATK-6",
+      "name": "Unauthorized or compromised device on the shared Modbus RTU segment",
+      "capability": 2,
+      "access": "adjacent",
+      "motivation": "Eavesdropping, impersonation, or disruption via network position on a shared field bus",
+      "resources": "A device physically wired onto the same RS-485 multidrop segment (own rogue hardware, or a legitimate peer device that has been compromised)",
+      "text": "Distinct from ATK-2/ATK-5: this actor's capability comes from bus position rather than device-level or engineering-laptop access. Modbus RTU has no source authentication, so any device sharing the segment can passively monitor traffic, impersonate the RL-100's slave address, or inject/alter frames, per AS-6 (multidrop topology) and AS-10 (no device-level write authentication)."
+    }
+  ]
+}

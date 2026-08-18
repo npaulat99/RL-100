@@ -1,0 +1,754 @@
+{
+    "schemaVersion": 1,
+    "projectId": "RL-100",
+    "updatedAt": "2026-08-17T00:00:00Z",
+    "interview": {
+        "currentStep": "09-defects",
+        "completedSteps": [
+            "01-project-description",
+            "02-assumptions",
+            "03-system-assets",
+            "04-dfd",
+            "05-requirements",
+            "06-threats",
+            "07-attack-trees",
+            "08-countermeasures",
+            "09-defects"
+        ],
+        "openQuestions": [],
+        "answeredQuestions": [
+            {
+                "id": "Q-35",
+                "step": "03-system-assets",
+                "question": "Are the MCU's debug/programming interfaces (JTAG/SWD) disabled or locked (readout protection enabled) in production firmware, or left open for factory debug? This materially affects the residual risk of T-11 (off-site key extraction), T-12 (firmware extraction), and T-13 (firmware bypass), since an open debug port would bypass essentially all software-level protections discussed in those threats.",
+                "answer": "Production firmware is intended to lock the JTAG/SWD debug interfaces: enabled during development/manufacturing, disabled/protected in production, MCU readout protection (RDP) enabled, debug access requiring a controlled manufacturer service procedure. Exact RDP level and recovery/debug process are still implementation decisions, but unrestricted production debug access is not intended.",
+                "answeredAt": "2026-08-14T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-36",
+                "step": "06-threats",
+                "question": "If the firmware/RTOS (C-3) hangs or crashes (as opposed to a detected self-diagnostic failure per AS-4), does an independent watchdog force the 4-20 mA output to the defined fail-safe fault condition, or could a hung firmware leave the output holding a stale value? This affects the safety-impact rating of the new T-19 (malformed-input DoS) threat.",
+                "answer": "An independent watchdog is assumed present. Firmware hang, crash, task deadlock, or loss of application control causes the watchdog to reset the device, and the analog output transitions to the defined fail-safe fault current during the reset/restart sequence rather than holding the last value. Design objective: a firmware failure results in a detectable device fault, not a misleading stale measurement.",
+                "answeredAt": "2026-08-14T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-1",
+                "step": "01-project-description",
+                "question": "What is the boundary of this TRA — the sensor device itself only, or does it also include the connected PLC / plant network, the engineering laptop, and other systems it talks to?",
+                "answer": "Only the sensor device itself. Other devices needed for configuration etc. can be modeled in the DFD (as external entities/counterparts), but the TRA scope is the device itself.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-2",
+                "step": "01-project-description",
+                "question": "Which variant(s) are in scope for this assessment — the standard variant, the ATEX Zone 2 variant, or both?",
+                "answer": "Both.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-3",
+                "step": "01-project-description",
+                "question": "Is the level measurement tied to any safety function (e.g. overfill protection / SIL loop), or is it purely process-informational with no safety function?",
+                "answer": "It shall have SIL certification.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-4",
+                "step": "01-project-description",
+                "question": "Is there already a target IEC 62443 Security Level (SL-T) for this device, or should that be left open until assumptions/threats are established?",
+                "answer": "Target is SL-C 2 (capability). The device shall be certified to SL-C 2; some deviations from individual requirements are acceptable, but each deviation must be explicitly argued/justified to support the SL-C 2 certification claim.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-5",
+                "step": "01-project-description",
+                "question": "Is plant-network-connected remote diagnostics (UC-04) part of the intended use, or is it a foreseeable-but-discouraged use scenario?",
+                "answer": "Superseded by Q-15/Q-7: the Ethernet service interface is local-access-only, not connected to the plant network, so remote diagnostics over the plant network is not intended use as originally answered. intendedUse was corrected accordingly; UC-04 (remote diagnostics via plant network) is not currently supported and needs revisiting in 02-assumptions/03-system-assets if the customer requirement for remote diagnostics is to be met another way.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-6",
+                "step": "01-project-description",
+                "question": "How should the device be classified by Purdue level (e.g. Level 0/1 field device), and is there a model/version identifier beyond \"RL-100\" to record?",
+                "answer": "Purdue Level 0/1 field device. No further model/version identifier at this moment.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-14",
+                "step": "01-project-description",
+                "question": "Should this TRA run as whitebox, graybox, or blackbox, given the docs already describe internal architecture?",
+                "answer": "Graybox: model at least the top-layer architecture inside the device, going deeper where needed.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-7",
+                "step": "02-assumptions",
+                "question": "Is the Ethernet service interface assumed to be local-service-only, or can it be connected to the plant/corporate network?",
+                "answer": "Local-service only, not connected to the plant network.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-15",
+                "step": "01-project-description",
+                "question": "Is remote diagnostics carried over a different path than the Ethernet service interface, or should intendedUse / Q-5 be corrected?",
+                "answer": "Fix intendedUse: the Ethernet interface is for local access only.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-8",
+                "step": "02-assumptions",
+                "question": "Are default credentials assumed to be disabled or changed at commissioning, or could a unit remain on defaults in the field?",
+                "answer": "The user guide instructs that credentials should be changed, but the user is not technically forced to change them — a unit can remain on default credentials in the field.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-9",
+                "step": "02-assumptions",
+                "question": "Is physical access to the device and its service ports (Ethernet, USB-C) assumed to be restricted to authorized personnel, or accessible to any on-site personnel?",
+                "answer": "The user guide instructs that physical/service-port access should be restricted, but this is procedural guidance, not a technical enforcement — comparable to the credential-change guidance in Q-8.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-10",
+                "step": "02-assumptions",
+                "question": "Which attacker profiles should be modeled (e.g. local on-site attacker with physical access, remote attacker via plant network/contractor VPN, malicious/compromised maintenance laptop, supply-chain/firmware-tampering attacker)?",
+                "answer": "Accepted 5 AI-proposed attacker profiles (ATK-1..ATK-5) after modifying ATK-2's name to be less specific (moved the service-port detail into its description) and removing the informal 'extended' baseline label from names/ids, folding that context into the description text instead. User declined remote/plant-network and supply-chain attacker profiles since the device has no plant-network path.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "recommendation-accepted"
+            },
+            {
+                "id": "Q-11",
+                "step": "03-system-assets",
+                "question": "What privileges should each named role have (Operator, Maintenance technician, Service engineer, Manufacturer support), i.e. what does the still-undefined role concept need to cover for this TRA?",
+                "answer": "Simple hierarchical role model, not enterprise RBAC. Operator: read-only access to measurements, status, basic diagnostics. Maintenance technician: parameterization, calibration, diagnostic-event acknowledgement. Service engineer: firmware updates, advanced diagnostics, communication settings, backup/restore, other service functions. Manufacturer support: factory recovery, bootloader/service mode, security-related maintenance, manufacturing/RMA functions. No individual named user accounts expected; authentication is most likely role-specific passwords or service credentials, but the exact mechanism (passwords, service codes, certificates, etc.) is not yet defined and is an open security design decision.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-12",
+                "step": "03-system-assets",
+                "question": "Secure boot, hardware root of trust, and secure key storage are all marked open in hardware-decisions.md — should the TRA assume worst-case (none of these present) and derive requirements from that, or is a decision expected before assets are finalized?",
+                "answer": "Secure key storage: assume present, using the STM32H7's built-in capability. Secure boot and hardware root of trust: do NOT assume present — worst-case for now, to be implemented only if the TRA determines it is needed. Firmware image signing: assume present (signed binaries).",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-13",
+                "step": "03-system-assets",
+                "question": "Firmware images are assumed to be signed. Is signature verification actually enforced before an update is installed/run (given secure boot is not assumed present), and is rollback to a previous/older signed firmware version prevented or allowed?",
+                "answer": "When receiving a firmware update, both the signature and the version are checked. Rollback to an older (previously valid) firmware version is prevented.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-16",
+                "step": "05-requirements",
+                "question": "Which authentication mechanism will back the role-specific credentials (passwords, service codes, certificates, or another method)? Currently an open security design decision.",
+                "answer": "Alphanumeric codes, up to 20 characters (role-specific service codes, not certificates or per-user passwords).",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-17",
+                "step": "03-system-assets",
+                "question": "Should 4-20 mA and HART be modeled as one combined asset/interface, or two separate assets, given HART rides on the 4-20 mA current loop?",
+                "answer": "Two separate assets. 4-20 mA: concerned with measurement integrity and signal availability. HART: concerned with parameterization, diagnostics, configuration, and potentially security settings.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-18",
+                "step": "03-system-assets",
+                "question": "On the Modbus RTU/RS-485 interface, are the exposed registers read-only telemetry, or are some write-capable (i.e. can configuration/calibration be changed over Modbus)?",
+                "answer": "Modbus RTU is bidirectional: measurement values, device status, diagnostics, and identification are primarily read-only; a limited set of configuration parameters (measurement range, damping, output behavior, selected operational settings) is write-capable. Calibration and security-critical functions are NOT intended to be writable through Modbus in the initial design — calibration requires the local maintenance/service procedure, and security settings/firmware updates go through the dedicated service interface. The exact register map and access controls are still draft and should be confirmed during the architecture/TRA process. For the TRA, model Modbus as a bidirectional interface with configuration-write capability, not a read-only telemetry channel.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-19",
+                "step": "03-system-assets",
+                "question": "Where is calibration/configuration data (tank height, medium type, damping, output scaling) stored — internal MCU flash, an external QSPI flash chip, or both?",
+                "answer": "Stored in a dedicated configuration area of the MCU's internal flash/NVM where practical (tank height, medium type, damping, output scaling). External QSPI flash is used for larger data sets (firmware images, diagnostic logs, future application data), not as the primary store for safety-/process-relevant configuration. Configuration data should include integrity protection (e.g. CRC) and versioning so corrupted/incompatible configuration is detected at startup. Exact memory partitioning and whether any configuration backup exists in external QSPI are still open architecture decisions. TRA assumption: unauthorized modification of internal configuration storage could alter measurement/output behavior — configuration integrity and write-protection mechanisms must be considered.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-20",
+                "step": "03-system-assets",
+                "question": "What is the intended retention policy, tamper-resistance, and export capability for the event/diagnostic log (currently undefined in pflichtenheft.md)?",
+                "answer": "Local, circular event log in non-volatile memory retaining ~500-1000 recent events, oldest entries overwritten at the storage limit. Each entry includes timestamp/sequence info, event type/severity, and relevant device state. Security-relevant events (login attempts, configuration changes, firmware updates, service-mode access) are logged where technically feasible. Not intended to be tamper-proof or an audit-grade security log, but entries are protected against accidental corruption via an integrity mechanism (e.g. CRC). Normal users cannot arbitrarily modify individual entries; clearing the log requires Maintenance or Service privileges and itself generates a log entry where technically possible. Exportable (read-only, non-destructive) via the Ethernet service interface and/or HART/Modbus diagnostic functions. Exact retention depth, event types, storage location, and export format are still implementation details to confirm.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-21",
+                "step": "03-system-assets",
+                "question": "Does the local HMI require a PIN/lock before parameter changes (calibration, configuration) can be made, or is physical access to the device sufficient on its own?",
+                "answer": "The local HMI requires authentication before protected parameters can be changed; physical access alone does not grant unrestricted configuration/calibration access. Simple PIN/password-based privilege model, not individual user accounts or complex RBAC. Unauthenticated/Operator: view measurements, alarms, basic diagnostics. Maintenance level (PIN): configuration and calibration. Service level (separate credential): advanced diagnostics, firmware update, factory recovery.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-22",
+                "step": "03-system-assets",
+                "question": "Is the USB-C service interface functionally equivalent to the Ethernet service interface (same commands/capabilities, e.g. firmware update), or is its scope reduced?",
+                "answer": "Reduced scope compared to Ethernet. Intended primarily for local commissioning, diagnostics, configuration backup/restore, and controlled firmware maintenance; does not expose the full Ethernet service API, in particular network configuration and remote/service-network functions. Firmware update is supported over USB-C but requires Service-level authentication; configuration/diagnostic functions require the corresponding Maintenance or Service privilege. Intended for temporary physical service access, not permanent operational connectivity: disabled/inactive unless the device is in an appropriate service state or connected to an authorized service session.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-23",
+                "step": "03-system-assets",
+                "question": "Which specific STM32H7 secure-key-storage mechanism is intended (e.g. hardware unique key / OTP area), and is there an intended process for provisioning or rotating the firmware-signing verification key?",
+                "answer": "Use of hardware-backed key storage and authenticated firmware is a design intent, not yet an implementation-verified fact. The exact STM32H7 part, secure-storage mechanism, key hierarchy, provisioning process, and firmware-signing-key rotation procedure remain architecture items to be confirmed.",
+                "answeredAt": "2026-08-11T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-24",
+                "step": "02-assumptions",
+                "question": "What is the device's intended fail-safe/safe-state behavior on power loss or on loss of communication?",
+                "answer": "On power loss, the device de-energizes and the 4-20 mA output transitions to a defined fault condition rather than holding last value. On internal measurement/self-diagnostic failure, the analog output indicates a defined fault current. Loss of HART or Modbus communication alone does not affect the primary measurement output - the device continues measuring and driving the 4-20 mA output independently of communication status. Process measurement is assumed available unless a device fault is detected. Exact fault-current values not yet finalized.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "assumption"
+            },
+            {
+                "id": "Q-25",
+                "step": "02-assumptions",
+                "question": "Does the 4-20 mA loop implement a defined fault-signaling behavior (e.g. NAMUR NE43-style out-of-range fault current)?",
+                "answer": "The RL-100 is intended to implement NAMUR NE43-compatible fault signaling: normal operating range 4-20 mA, defined out-of-range fault current for diagnostic/fault conditions, with upscale/downscale fault direction possibly configurable. Exact fault-current values not yet finalized, but the device shall not remain at an undefined or last-held value during a detected device fault.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "assumption"
+            },
+            {
+                "id": "Q-26",
+                "step": "03-system-assets",
+                "question": "Is the Modbus RTU/RS-485 bus (IF-3) point-to-point or multidrop with other field devices?",
+                "answer": "Multidrop: the RL-100 may share a Modbus RTU bus segment with multiple field devices connected to the same master. IF-3 should be modeled as a shared adjacent network segment where other devices on the bus cannot automatically be assumed trusted.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "assumption"
+            },
+            {
+                "id": "Q-27",
+                "step": "03-system-assets",
+                "question": "Are HART (IF-2) parameterization/configuration writes gated by an authentication mechanism?",
+                "answer": "HART configuration/parameterization writes require Maintenance-level authentication, consistent with the local HMI privilege model (AS-1). Read access to measurement values and basic diagnostics is available without authentication. Exact authentication mechanism (password, PIN, service credential, or other) not yet finalized. Model HART as a write-capable interface with authentication gating.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "assumption"
+            },
+            {
+                "id": "Q-28",
+                "step": "03-system-assets",
+                "question": "Is the Ethernet service interface (IF-4) session encrypted in transit, or plaintext?",
+                "answer": "Intended to support encrypted sessions: authenticated service sessions, encrypted communication (TLS or equivalent authenticated encrypted transport), protecting configuration data, credentials, diagnostics, and firmware-update traffic in transit. Specific protocol and certificate/key management architecture not yet defined. For the initial TRA, treat IF-4 as an authenticated and encrypted service interface, with the cryptographic implementation as an open design item.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "assumption"
+            },
+            {
+                "id": "Q-29",
+                "step": "06-threats",
+                "question": "Does the Modbus RTU write path (range/damping/output-behavior registers, IF-3) have any authentication gate?",
+                "answer": "Modbus RTU write access to selected operational configuration registers is not protected by a device-level authentication mechanism. The intended protection model is that Modbus RTU operates within a trusted control-system environment, with authorization enforced by the plant architecture (physical access control, network segmentation, control-system access control), not by the Modbus protocol itself. Operational parameters (range, damping, output behavior) may be writable by an authorized Modbus master. Calibration, firmware update, and security-critical configuration are not writable through Modbus. Model IF-3 as write-capable without device-level authentication.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "assumption"
+            },
+            {
+                "id": "Q-30",
+                "step": "06-threats",
+                "question": "Does the radar front-end (C-1) have any plausibility/anti-spoofing check on the returned signal?",
+                "answer": "The radar front-end performs measurement plausibility checks (echo strength validation, cross-cycle consistency checks, signal quality assessment, detection of invalid/saturated conditions), but is not designed as a dedicated anti-spoofing detection system. A sophisticated attacker intentionally generating a plausible reflected radar signal is not specifically countered. Model T-1 with basic plausibility checking but no dedicated anti-spoofing capability.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "assumption"
+            },
+            {
+                "id": "Q-31",
+                "step": "03-system-assets",
+                "question": "Is at-rest encryption planned for the firmware image stored on the external QSPI flash (C-6)?",
+                "answer": "The firmware image stored in the external QSPI flash is not encrypted at rest. Security is based primarily on secure boot, firmware authenticity verification, firmware integrity verification, and authenticated firmware update. An attacker with physical access to the QSPI flash may be able to read the firmware image, but cannot execute a modified firmware image without passing signature verification. Firmware confidentiality is limited; firmware integrity is protected by the secure update and secure boot design. NOTE (flagged, not yet reconciled): this answer's mention of 'secure boot' appears to conflict with the earlier Q-12 answer/AS-9, which states secure boot is explicitly NOT assumed present -- queued as Q-34 rather than silently resolved.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "assumption"
+            },
+            {
+                "id": "Q-32",
+                "step": "03-system-assets",
+                "question": "Does the local HMI PIN entry (IF-6) have a lockout or rate-limiting mechanism after repeated failed attempts?",
+                "answer": "The local HMI implements rate limiting for failed authentication attempts: a limited number of consecutive failed PIN attempts (e.g. 5), increasing retry delay after repeated failures, temporary lockout after excessive failed attempts, no permanent device lock requiring factory recovery. IF-6 should not be treated as allowing unlimited PIN attempts.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "assumption"
+            },
+            {
+                "id": "Q-33",
+                "step": "02-assumptions",
+                "question": "Is the hardware designed with any resistance to fault-injection/voltage-glitching attacks against the MCU's security functions?",
+                "answer": "The current design does not include dedicated fault-injection or voltage-glitch resistance mechanisms (active glitch detection, voltage monitoring for security decisions, clock anomaly detection, fault-injection sensors, certified tamper-resistant hardware) beyond the standard protections of the selected MCU and PCB design. The threat is acknowledged but considered outside the primary design target for the first product version. Treat fault-injection resistance as an unaddressed design area, with likelihood remaining relatively low given the physical access, specialized equipment, and expertise required.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "assumption"
+            },
+            {
+                "id": "Q-34",
+                "step": "02-assumptions",
+                "question": "Q-31 mentioned 'secure boot' as a firmware-security mechanism, which appeared to conflict with AS-9 (secure boot NOT assumed present). Which is correct?",
+                "answer": "Secure boot is NOT assumed present; AS-9 remains valid. The 'secure boot' reference in Q-31 was imprecise. What is actually assumed is the signed/version-checked firmware update mechanism described by AS-3 (firmware updates are authenticated and version-checked before installation) -- this must not be interpreted as a boot-time chain-of-trust mechanism. The architecture does not assume the MCU verifies firmware authenticity/integrity on every boot or otherwise prevents execution of unauthorized firmware via a hardware-backed secure-boot mechanism. AS-3 and AS-9 both remain as previously written; T-11/T-13 should continue treating the absence of secure boot as a residual-risk driver; T-12 should be based on AS-14 only (firmware not encrypted at rest), independent of update-package authentication. The actual secure-boot architecture remains an open design decision, to be added as a confirmed assumption only once the selected MCU, boot chain, provisioning process, and implementation requirements explicitly establish it.",
+                "answeredAt": "2026-08-12T00:00:00Z",
+                "kind": "fact"
+            },
+            {
+                "id": "Q-37",
+                "step": "06-threats",
+                "question": "Following the knowledge_base/-driven threat-identification pass (EMB3D TID-201, inadequate bootloader protection): is the production bootloader itself protected against modification (e.g. stored in a write-protected flash region), separately from the application-firmware signature/version check already captured by AS-3? This determines whether TID-201 is an open gap or already substantially mitigated.",
+                "answer": "The production bootloader is stored in a write-protected region of the MCU's internal flash and cannot be modified through the normal firmware-update mechanism once the device leaves manufacturing/provisioning. The bootloader verifies the authenticity (signature) and version of the application firmware before transferring execution to it; the firmware-signing verification key and the bootloader/root-of-trust protection mechanisms are provisioned during manufacturing. The bootloader is therefore part of the device's trusted computing base/root-of-trust chain. This does not constitute a full hardware-enforced secure-boot architecture (AS-9 remains valid). The TRA should retain threats involving bypass of the protection itself, compromised manufacturing/provisioning, debug access, or physical/fault-injection attacks.",
+                "answeredAt": "2026-08-17T00:00:00Z",
+                "kind": "fact"
+            }
+        ]
+    },
+    "confirmedContext": {
+        "assets": [],
+        "communicationPaths": [],
+        "trustBoundaries": [],
+        "authenticationMethods": [
+            {
+                "note": "Role-specific credentials are alphanumeric codes up to 20 characters (service codes), not certificates or per-user passwords.",
+                "sourceQuestionId": "Q-16"
+            },
+            {
+                "note": "HART (IF-2) configuration/parameterization writes require Maintenance-level authentication (mechanism not yet finalized); read access to measurements/basic diagnostics is unauthenticated.",
+                "sourceQuestionId": "Q-27"
+            },
+            {
+                "note": "Ethernet service interface (IF-4) is intended to be authenticated and encrypted in transit (TLS or equivalent); specific protocol/cert-key management not yet defined.",
+                "sourceQuestionId": "Q-28"
+            }
+        ],
+        "maintenanceAccess": [],
+        "constraints": [
+            {
+                "note": "TRA scope boundary is the RL-100 device itself only. Connected systems (PLC, plant network, engineering laptop) are out of TRA scope but may appear in the DFD as external entities.",
+                "sourceQuestionId": "Q-1"
+            },
+            {
+                "note": "Both the standard variant and the ATEX Zone 2 variant are in scope for this TRA.",
+                "sourceQuestionId": "Q-2"
+            },
+            {
+                "note": "The level measurement function is safety-related: the device shall carry SIL certification. Safety-impact ratings for related threats must reflect this.",
+                "sourceQuestionId": "Q-3"
+            },
+            {
+                "note": "slTarget = SL-C 2. Certification to SL-C 2 is required; deviations from individual SL-C 2 requirements are acceptable only if explicitly justified/argued (e.g. in countermeasures/defects rationale).",
+                "sourceQuestionId": "Q-4"
+            },
+            {
+                "note": "Superseded: Ethernet service interface is local-access-only, not connected to the plant network. Plant-network remote diagnostics (UC-04) is not supported as originally assumed — see Q-15 note below.",
+                "sourceQuestionId": "Q-5"
+            },
+            {
+                "note": "device.purdueLevel = \"0/1\" (field device). No formal model/version identifier beyond \"RL-100\" at this time.",
+                "sourceQuestionId": "Q-6"
+            },
+            {
+                "note": "scope.mode = graybox. Model at least the top-layer internal architecture (radar front-end, ADC, MCU, RTOS, comms stack, HMI, power management, service interfaces), going deeper on specific components where needed for threat analysis.",
+                "sourceQuestionId": "Q-14"
+            },
+            {
+                "note": "Plant-network-connected remote diagnostics is NOT supported: the Ethernet service interface is local-access-only and is not connected to the plant network. The customer requirement for 'remote diagnostics' (lastenheft.md) is unresolved as to how it would be delivered, if at all — flagged for 02-assumptions/03-system-assets.",
+                "sourceQuestionId": "Q-15"
+            },
+            {
+                "note": "Default credentials are NOT enforced to be changed: the user guide recommends changing them, but a unit can remain on default credentials in the field. Attacker/threat modeling for the service interface must consider default-credential exposure as a realistic case, not an excluded edge case.",
+                "sourceQuestionId": "Q-8"
+            },
+            {
+                "note": "Physical/service-port access restriction is procedural guidance only (user guide), not technically enforced. On-site personnel not classified as authorized maintenance staff could still physically reach the Ethernet/USB-C service ports.",
+                "sourceQuestionId": "Q-9"
+            },
+            {
+                "note": "Role model: simple hierarchy, not enterprise RBAC. Operator (read-only), Maintenance technician (parameterization/calibration/ack diagnostics), Service engineer (firmware updates/advanced diagnostics/comm settings/backup-restore), Manufacturer support (factory recovery/bootloader/service mode/security maintenance/RMA). No individual named accounts; likely role-specific shared credentials.",
+                "sourceQuestionId": "Q-11"
+            },
+            {
+                "note": "Superseded by Q-16: role credentials use alphanumeric service codes up to 20 characters, not passwords or certificates. Authentication-related threat/requirement analysis should reflect this specific mechanism's strength (or weakness) rather than treating it as undecided.",
+                "sourceQuestionId": "Q-11"
+            },
+            {
+                "note": "Hardware trust assumptions: secure key storage IS assumed present (STM32H7 built-in capability). Secure boot and hardware root of trust are NOT assumed present (worst-case) unless the TRA determines they are needed. Firmware images are assumed to be signed (signed binaries).",
+                "sourceQuestionId": "Q-12"
+            },
+            {
+                "note": "Firmware update mechanism: signature AND version are checked on receipt of an update; rollback to an older firmware version is prevented.",
+                "sourceQuestionId": "Q-13"
+            },
+            {
+                "note": "4-20 mA and HART are modeled as two separate assets: 4-20 mA covers measurement integrity and signal availability; HART covers parameterization, diagnostics, configuration, and potentially security settings.",
+                "sourceQuestionId": "Q-17"
+            },
+            {
+                "note": "Modbus RTU/RS-485 is bidirectional: read-only for measurement/status/diagnostics/identification, write-capable for a limited set of configuration parameters (range, damping, output behavior, operational settings). Calibration and security-critical functions (firmware updates, security settings) are NOT writable via Modbus by design — those go through the local maintenance procedure or dedicated service interface. Exact register map/access control still draft.",
+                "sourceQuestionId": "Q-18"
+            },
+            {
+                "note": "Calibration/configuration data (tank height, medium type, damping, output scaling) is stored in a dedicated area of internal MCU flash/NVM, with CRC integrity protection and versioning planned for corruption/incompatibility detection at startup. External QSPI flash holds firmware images, diagnostic logs, and future application data, not primary safety-/process-relevant configuration. Exact memory partitioning and any configuration backup in QSPI are open architecture decisions.",
+                "sourceQuestionId": "Q-19"
+            },
+            {
+                "note": "Event/diagnostic log: local circular log in NVM, ~500-1000 recent events, oldest overwritten at limit. Entries include timestamp/sequence, event type/severity, device state. Security-relevant events (login attempts, config changes, firmware updates, service-mode access) logged where feasible. Not tamper-proof/audit-grade, but CRC-protected against accidental corruption; clearing requires Maintenance/Service privileges and itself logs an entry. Exportable read-only via Ethernet service interface and/or HART/Modbus diagnostics. Retention depth, event types, storage location, export format still to be confirmed.",
+                "sourceQuestionId": "Q-20"
+            },
+            {
+                "note": "Local HMI requires authentication before protected parameters can be changed; physical access alone does not grant configuration/calibration access. Simple PIN/password privilege model (not individual accounts/RBAC): unauthenticated/Operator view of measurements, alarms, basic diagnostics; Maintenance-level PIN for configuration and calibration; separate Service-level credential for advanced diagnostics, firmware update, and recovery. This is the HMI-specific authentication scheme within the broader AS-1 role model.",
+                "sourceQuestionId": "Q-21"
+            },
+            {
+                "note": "USB-C service interface has reduced scope vs. Ethernet: local commissioning, diagnostics, config backup/restore, controlled firmware maintenance only \u2014 no network configuration or remote/service-network functions. Firmware update requires Service-level authentication; config/diagnostics require Maintenance/Service privilege. Intended for temporary physical service access; disabled/inactive unless in an appropriate service state or authorized service session.",
+                "sourceQuestionId": "Q-22"
+            },
+            {
+                "note": "Hardware-backed key storage and authenticated firmware (Q-12/Q-13) are a design intent, not yet implementation-verified. Exact STM32H7 secure-storage mechanism, key hierarchy, provisioning process, and firmware-signing-key rotation procedure remain open architecture items.",
+                "sourceQuestionId": "Q-23"
+            }
+        ],
+        "availabilityRequirements": [
+            {
+                "note": "Defined fail-safe behavior: power loss de-energizes the device and drives the 4-20 mA output to a defined fault condition (not last-held value); internal measurement/self-diagnostic failure also drives a defined fault current (NAMUR NE43-compatible, exact values TBD). Loss of HART/Modbus communication alone does not affect the primary measurement output.",
+                "sourceQuestionId": "Q-24"
+            },
+            {
+                "note": "Modbus RTU/RS-485 (IF-3) is a shared multidrop bus segment, potentially with other field devices on the same master; other bus devices cannot automatically be assumed trusted.",
+                "sourceQuestionId": "Q-26"
+            }
+        ]
+    },
+    "decisionLog": [
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Populated 01-project-description/project.json: title, projectId, device, scope (mode/boundary/inScope/outOfScope), slTarget, intendedUse, foreseeableUse, status.",
+            "affectedFiles": [
+                "01-project-description/project.json"
+            ],
+            "rationale": "User approved the drafted project.json based on answers Q-1 through Q-6 and Q-14. foreseeableUse entries were AI-drafted recommendations (inferred from device docs, not stated verbatim) written directly at the user's explicit request; user may still edit/remove entries.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Removed two AI-drafted foreseeableUse entries from 01-project-description/project.json: the PLC pump/valve-control scenario and the ATEX-cabling-installation scenario.",
+            "affectedFiles": [
+                "01-project-description/project.json"
+            ],
+            "rationale": "User rejected both: the pump/valve scenario contradicts the device's own SIL-certified safety measurement purpose; the ATEX cabling scenario is a safety/installation concern not relevant to a security TRA.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Corrected intendedUse in 01-project-description/project.json: removed the 'remote diagnostics over the plant network' claim; the Ethernet service interface is local access only.",
+            "affectedFiles": [
+                "01-project-description/project.json"
+            ],
+            "rationale": "User caught an inconsistency between the Q-5 fact (remote diagnostics via plant network is intended use) and the Q-7 fact (Ethernet service interface is local-only); corrected per user's explicit fix instruction.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Created 02-assumptions/assumptions.json with 5 attacker profiles (ATK-1..ATK-5); device/system/environment/operational arrays left empty for now.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json"
+            ],
+            "rationale": "User approved the AI-proposed attacker profile set after two edits: ATK-2's name was made less specific with the service-port detail moved into its description text, and the 'extended/beyond-SL-C2-baseline' labeling was moved from ids/names into description text for ATK-4/ATK-5. Grounded in knowledge-base/ot-attackers.json archetypes and facts Q-1, Q-3, Q-4, Q-7, Q-8, Q-9.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Added system assumptions AS-1 (role model: Operator/Maintenance technician/Service engineer/Manufacturer support privileges, no named accounts) and AS-2 (authentication mechanism for role credentials not yet defined) to 02-assumptions/assumptions.json.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json"
+            ],
+            "rationale": "User provided the role model as fact (Q-11) and approved adding it plus the open-authentication-mechanism flag to assumptions.json.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Added device assumption AS-3 (firmware update signature + version check enforced, rollback prevented) to 02-assumptions/assumptions.json. Corrected stale ATK-4 text: secure key storage is no longer described as 'still open' since Q-12 established it is assumed present via the STM32H7; only secure boot and hardware root of trust remain open/not-assumed for ATK-4's rationale.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json"
+            ],
+            "rationale": "User answered Q-12 (secure key storage assumed present, secure boot/HW root of trust not assumed) and Q-13 (signature+version checked on update, rollback prevented) as facts, and explicitly directed adding the firmware update behavior as an assumption. ATK-4's text was corrected to stay consistent with Q-12 rather than left contradicting an approved fact.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Corrected AS-2 in 02-assumptions/assumptions.json: role credentials are alphanumeric service codes up to 20 characters, no longer described as an undefined/open mechanism.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json"
+            ],
+            "rationale": "User answered Q-16 as fact. AS-2's prior text (mechanism 'not yet defined') was stale and needed correction to avoid contradicting the newly-confirmed fact.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Populated 03-system-assets/system.json: 7 components (DEV root + C-1..C-6), 6 interfaces (IF-1..IF-6), 1 trust boundary (TB-1, expanded membership), 14 assets (AS-A1..AS-A14) with CIA+Safety objectives. Corrected an initial draft mistake: components must follow the layer 1 (device root) / layer 2 (direct device parts, parent=device) / layer 3+ (nested sub-parts) convention, not a flat layer-1 listing of internal parts. This convention was also added to .github/instructions/tra-json-editing.instructions.md to prevent repeating the mistake in future AI-assisted sessions.",
+            "affectedFiles": [
+                "03-system-assets/system.json",
+                ".github/instructions/tra-json-editing.instructions.md"
+            ],
+            "rationale": "Asset list and CIA+Safety objective ratings were AI-drafted recommendations grounded in facts Q-1 through Q-23 (device docs + context-extractor findings), presented for review; user approved the ratings as-is and directed a structural fix to the component hierarchy (layer/parent) using a handmade project as the correct reference example, then explicitly approved writing the corrected version to system.json.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Populated 04-dfd/dfd.json: layer-1 nodes (TB-1 device housing trust boundary, N-DEV device process, 3 external entities — process control system, engineering/service laptop, local operator/technician) with 3 aggregate flows crossing TB-1; layer-2 nodes mirroring system.json's C-1/C-2/C-4/C-5/C-6 components (parent N-DEV); one layer-3 node for C-3 firmware/RTOS (parent N-C2); 4 internal flows between the layer-2/3 nodes.",
+            "affectedFiles": [
+                "04-dfd/dfd.json"
+            ],
+            "rationale": "Node/flow structure was an AI-drafted recommendation following the recursive drill-down/port model (interface chips auto-render per-layer from system.json's interfaces[].component); user approved the draft as presented ('add as is'). Note: the boundary-crossing flows in this draft incorrectly anchored to the device node (N-DEV) instead of the specific interface ids — corrected in the next decisionLog entry.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Corrected 04-dfd/dfd.json: the 6 flows crossing TB-1 (F-1..F-6) now anchor to the specific system.json interface id (IF-1..IF-6) they represent instead of the device node N-DEV, and the combined 'Process I/O (4-20 mA / HART / Modbus)' and 'Commissioning / service access (Ethernet, USB-C)' aggregate flows were split one-per-interface (F-1..F-3 for the 4-20mA/HART/Modbus interfaces to the control system, F-4/F-5 for the Ethernet/USB-C service interfaces from the engineering laptop); internal flows renumbered F-7..F-10.",
+            "affectedFiles": [
+                "04-dfd/dfd.json",
+                ".github/instructions/tra-json-editing.instructions.md"
+            ],
+            "rationale": "User caught that flows crossing a trust boundary must attach to the interface entity (system.interfaces[].id used directly as the flow's from/to), not the device/component node the interface resolves to on the current layer — confirmed against webapp/client/src/components/dfd/DfdView.tsx (targetForComponent/visibleIfaceIds) and webapp/client/src/state/store.ts (inferFlowBoundaryId/boundaryDepthsForEndpoint), both of which explicitly resolve interface ids as flow endpoints. Added a new 'DFD flows and interface ports' section to tra-json-editing.instructions.md so future AI-drafted DFDs anchor interface-mediated flows correctly from the start.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Added missing bidirectional flows to 04-dfd/dfd.json: F-11 (Modbus configuration write, N-EXT-CTRL -> IF-3) and F-12 (PIN entry / parameter input, N-EXT-OPERATOR -> IF-6); relabeled F-6 to 'Local HMI display (measurements, alarms, diagnostics)' now that HMI input is modeled separately as F-12.",
+            "affectedFiles": [
+                "04-dfd/dfd.json"
+            ],
+            "rationale": "Recommendation grounded in already-confirmed facts, not a new assumption: Q-18 established Modbus is bidirectional with configuration-write capability, and Q-21 established the local HMI requires PIN entry before parameter changes, but the DFD only modeled the outbound (device -> external) direction for both. Flagged by tra-context-extractor's gap analysis. Written directly per the default-write policy since it follows from already-approved facts rather than introducing new security-relevant claims.",
+            "approvedBy": "ai-recommendation-pending-user-review",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-11T00:00:00Z",
+            "change": "Set interview.currentStep to '06-threats' (ahead of the '05-requirements' folder that precedes it numerically).",
+            "affectedFiles": [
+                ".tra-knowledge.json"
+            ],
+            "rationale": "docs/HOW-TO-TRA.md's Step 05 description explicitly says requirements are derived 'from threat scenarios and planned risk treatment' -- so threats (Step 06) must be identified before meaningful, traceable requirements can be written, despite the reversed folder numbering. Proceeding to threat identification first; 05-requirements will be populated from the resulting threats.json.",
+            "approvedBy": "ai-process-decision",
+            "approvedAt": "2026-08-11T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Added AS-4/AS-5 (device) and AS-7/AS-8 (system) assumptions and AS-6 (environment, previously empty array) to 02-assumptions/assumptions.json: fail-safe/safe-state behavior on power loss and comms loss, NAMUR NE43-compatible 4-20 mA fault signaling, Modbus RTU/RS-485 multidrop topology, HART write-authentication gating, and Ethernet service interface authenticated/encrypted sessions.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json"
+            ],
+            "rationale": "User answered Q-24 through Q-28 as facts/confirmed working assumptions (all tagged 'assumption' since exact implementation details -- fault-current values, HART auth mechanism, TLS/cert architecture -- remain open). No corresponding field exists on system.json interfaces for authentication/encryption/topology notes (see webapp/client/src/types.ts's Interface type), so these were recorded as assumptions rather than invented interface fields.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Added AS-9 (device assumption) to 02-assumptions/assumptions.json: secure key storage assumed present (STM32H7 built-in), secure boot/hardware root of trust NOT assumed present, firmware images assumed signed.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json"
+            ],
+            "rationale": "This fact (previously answered as Q-12 and only recorded in ATK-4's descriptive text and the knowledge file) had never been written as its own assumptions.json entry, leaving no public assumption id for threats.json to cite via assumptionRefs. Added to close that traceability gap while drafting threats T-11/T-13, which directly depend on it.",
+            "approvedBy": "ai-recommendation-pending-user-review",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Created 06-threats/threats.json with 11 STRIDE threats (T-2 through T-15, non-contiguous ids reserved for 5 pending threats): T-2/T-3 (4-20 mA loop tampering/spoofing), T-4/T-5 (HART disclosure/tampering), T-7 (Modbus multidrop spoofing/disclosure), T-8/T-9 (Ethernet default-credential spoofing, unfinalized-TLS tampering/disclosure), T-10 (USB-C physical abuse), T-11 (off-site key extraction), T-13 (firmware update bypass residual risk), T-15 (shared-credential repudiation). Each references real components/assets/interfaceRef ids, an attackerRef whose access matches the interface's exposure, and assumptionRefs to AS-1/AS-2/AS-3/AS-4/AS-5/AS-6/AS-7/AS-8/AS-9.",
+            "affectedFiles": [
+                "06-threats/threats.json"
+            ],
+            "rationale": "Drafted by the tra-threat-analyst subagent, grounded in system.json/dfd.json/assumptions.json and this project's confirmed facts (Q-1..Q-28). Corrected one subagent output error before writing: T-2's availability impact was given as 4, exceeding AS-A3's declared availability objective of 3 (the subagent's own capping rule) - corrected to 3. 5 of the subagent's 16 proposed threats (T-1, T-6, T-12, T-14, T-16) were deliberately NOT written because their likelihood/impact rely on facts not yet confirmed by the user (radar anti-spoofing check, Modbus write authentication, firmware-at-rest encryption, HMI PIN lockout, fault-injection hardening) - queued as Q-29..Q-33 rather than guessed, per the no-silent-defaults rule.",
+            "approvedBy": "ai-recommendation-pending-user-review",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Added ATK-6 (attacker profile: unauthorized/compromised device on the shared Modbus RTU segment) to 02-assumptions/assumptions.json.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json"
+            ],
+            "rationale": "User explicitly requested modeling this as a distinct attacker rather than reusing ATK-5, since its capability comes from RS-485 bus position rather than device-level or engineering-laptop access.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Added AS-10/AS-12 (system) and AS-11/AS-13/AS-14 (device) to 02-assumptions/assumptions.json: Modbus write path has no device-level authentication (control-system-environment trust model); local HMI PIN lockout/rate-limiting; radar front-end plausibility checks (not dedicated anti-spoofing); no fault-injection/glitch resistance beyond standard MCU/PCB; firmware image not encrypted at rest on external QSPI.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json"
+            ],
+            "rationale": "User answered Q-29, Q-30, Q-32, Q-33 as facts/confirmed assumptions, and Q-31's at-rest-encryption portion (firmware not encrypted at rest) as fact. Q-31 also mentioned 'secure boot' as a protection, which conflicts with AS-9 (Q-12: secure boot NOT assumed present) - that specific claim was deliberately NOT written as a new fact; flagged as Q-34 instead of silently overwriting or duplicating a contradictory assumption.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Split threat T-7 in 06-threats/threats.json into three distinct threats per user feedback: T-7 (passive monitoring of Modbus RTU traffic, Information Disclosure), T-17 (device impersonation on the Modbus bus, Spoofing), T-18 (injection/alteration of Modbus traffic including configuration writes, Tampering, absorbing the previously-pending Modbus-write-authentication threat concept). All three use the new ATK-6 attackerRef instead of ATK-5.",
+            "affectedFiles": [
+                "06-threats/threats.json"
+            ],
+            "rationale": "User's explicit feedback: the original T-7 conflated eavesdropping, impersonation, and injection into one threat with imprecise STRIDE categorization and a generic maintenance-insider attacker; user also noted T-18's availability impact should be 2, not 1, since a rogue device on a shared RS-485 segment can cause communication failures/collisions/timeouts, not just a single write. T-18 absorbs what would have been a separate T-6 (Modbus write authentication), now finalized using AS-10 (Q-29's answer: no device-level auth) rather than left pending.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Added threats T-1 (radar echo spoofing), T-12 (physical firmware extraction from QSPI), T-14 (local HMI PIN brute-force), T-16 (power-supply fault-injection) to 06-threats/threats.json, previously left pending as Q-30/Q-31/Q-32/Q-33.",
+            "affectedFiles": [
+                "06-threats/threats.json"
+            ],
+            "rationale": "Now grounded in AS-11 (radar plausibility checks, no dedicated anti-spoofing), AS-14 (firmware not encrypted at rest), AS-12 (HMI PIN lockout), and AS-13 (no fault-injection resistance) respectively, per the user's Q-30/Q-31/Q-32/Q-33 answers. T-12's rating uses only the confirmed at-rest-encryption fact (AS-14), not the disputed 'secure boot' claim from the same answer (see Q-34).",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Resolved Q-34 with no file changes to assumptions.json or threats.json required. AS-3 and AS-9 both stand as previously written.",
+            "affectedFiles": [],
+            "rationale": "User clarified that the 'secure boot' phrase in Q-31 was imprecise: secure boot / boot-time firmware authentication remains NOT assumed present (AS-9 unchanged); the actual assumed mechanism is AS-3's signed/version-checked update-time verification. T-11/T-13 already correctly cited AS-9's absence of secure boot as the residual-risk driver, and T-12 was already written from AS-14 alone (firmware not encrypted at rest) without referencing secure boot, so both were verified consistent with this clarification and required no edits.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Adopted a repo-wide methodological principle (protocol limitation vs. product vulnerability vs. deployment risk vs. shared responsibility) per user's reference to \"Secure Deployment of Industrial Communication Protocols: A Risk-Based Approach\". Added new optional Threat fields (classification, classificationRationale, responsibility, deploymentConstraints) and a Countermeasure.responsibility field to webapp/client/src/types.ts (schema additions only, no renames/removals). Updated .github/instructions/tra-json-editing.instructions.md, .ai/README.md, .github/copilot-instructions.md, and the tra-threat-analyst/tra-reviewer/tra-mitigation-advisor/tra-facilitator agent files with the six-question reasoning framework and classification guidance. Applied the new classification to RL-100's three Modbus-protocol threats: T-7 and T-17 classified 'protocol-limitation'/'integrator-operator' (Modbus RTU has no source authentication, independent of RL-100's implementation); T-18 classified 'shared-responsibility'/'shared' (protocol limitation plus a plausible-but-currently-absent product-level write-protect capability per AS-10). All three retain deploymentConstraints documenting the bus-segmentation/physical-access control required outside the product boundary. No existing threat/assumption content was silently changed to fit the principle -- this was an explicit, repo-wide request from the user.",
+            "affectedFiles": [
+                "webapp/client/src/types.ts",
+                ".github/instructions/tra-json-editing.instructions.md",
+                ".ai/README.md",
+                ".github/copilot-instructions.md",
+                ".github/agents/tra-threat-analyst.agent.md",
+                ".github/agents/tra-reviewer.agent.md",
+                ".github/agents/tra-mitigation-advisor.agent.md",
+                ".github/agents/tra-facilitator.agent.md",
+                "06-threats/threats.json"
+            ],
+            "rationale": "Explicit user request to adopt this methodological principle repo-wide (not project-specific), with T-7/T-17/T-18 given as the concrete worked example. This is a design/schema change, not a routine TRA content edit; it was reviewed against the existing schema (Threat.status already had 'transferred' but that's a lifecycle state, not a root-cause classification, so new fields were added rather than overloading an existing one) before being applied to avoid unnecessary complexity.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Added classification/responsibility (and deploymentConstraints where applicable) to the remaining 14 threats (T-1, T-2, T-3, T-4, T-5, T-8, T-9, T-10, T-11, T-12, T-13, T-14, T-15, T-16), completing coverage across all 17 threats in 06-threats/threats.json.",
+            "affectedFiles": [
+                "06-threats/threats.json"
+            ],
+            "rationale": "User asked to write classifications for the remaining threats. Deployment/shared-responsibility classifications for T-2 and T-3 are corroborated by the user's own pre-existing status/acceptanceRationale ('transferred' and 'owner needs to secure plant' respectively) added directly in the webapp earlier this session -- the new classification is consistent with, not contradicting, that prior user-authored content. T-4's classification (protocol-limitation, moderate confidence) is flagged as an industry-convention judgment call rather than a hard protocol fact. All other classifications derive from already-confirmed assumptions (AS-6/AS-8/AS-9/AS-11/AS-12/AS-13/AS-14) already cited in each threat's existing rationale. No existing likelihood/impact/status/rating field was changed -- purely additive.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-12T00:00:00Z",
+            "change": "Corrected the assumed next-step ordering: per webapp/client/src/tutorial/tutorialData.ts (the canonical workflow reference), the real EmbedRisk chain is asset -> threat -> countermeasure -> requirement -> residual risk, i.e. 08-countermeasures comes before 05-requirements despite the folder numbers, because requirements have two origins (project management/compliance, or implementing a chosen countermeasure) and need the countermeasure decisions to exist first for the second origin. interview.currentStep updated accordingly.",
+            "affectedFiles": [
+                ".tra-knowledge.json"
+            ],
+            "rationale": "User correction: 'the workflow is not truly linear as in the numbers for the tabs (the next step as per tutorial should be the CMs and afterwards the REQs implementing the CMs)'. Confirmed directly against the tutorial data file rather than assumed.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-12T00:00:00Z"
+        },
+        {
+            "date": "2026-08-13T00:00:00Z",
+            "change": "Deep methodological rework in response to the user's critique that several threats/assumptions read as 'the implementation isn't finished yet, therefore it's a vulnerability' rather than reasoning from settled design facts. (1) assumptions.json: added AS-15 (calibration/config storage: internal NVM, CRC + versioning) and AS-16 (event/diagnostic log design: circular buffer, CRC-protected, clear requires Maintenance/Service privilege and itself always logs an entry) -- both were already answered in Q-19/Q-20 but never promoted from the knowledge file into formal assumptions backing AS-A12/AS-A11. (2) system.json/dfd.json: added a distinct secure-key-storage component (C-7, layer 3 child of C-2/MCU) and a nested trust boundary (TB-2) instead of folding key material into the generic MCU component; repointed AS-A13 to C-7; added DFD flow F-13. (3) 05-requirements/requirements.json: added REQC003 (HART write-auth strength, no weaker than the existing HMI/AS-12 baseline), REQC004 (IF-4 TLS/cert minimum bar + test coverage), REQC005 (protocol-parser fuzz-testing gate), REQC006 (JTAG/SWD lockdown policy), REQC007 (firmware signing-key management policy), REQC008 (vulnerability handling/patch process, ties to 09-defects), REQC009 (SBOM maintenance) -- REQC006-009 are baseline company/process requirements (IEC 62443-4-1-flavored) not solely TRA-derived, per the user's explicit invitation to generate plausible ones for a process-automation company. (4) 06-threats/threats.json: reworded T-5 and (what would have been) T-9's rationale to stop framing 'mechanism not yet finalized' as an inherent weakness, instead tying residual risk to the new REQC003/REQC004 minimum bars; T-9 itself no longer exists (removed by the user directly in the webapp before this pass) so its topic was re-derived cleanly as new T-21 (TLS cert/hostname-validation implementation-risk class, not 'unfinished'). Added T-19 (malformed-protocol-input DoS across HART/Modbus/Ethernet parsers, tied to REQC005) and T-20 (malicious event-log clearing, rated low/moderate specifically because AS-16's self-logging-of-clear-events design already partially mitigates it -- a worked example of reasoning risk down from an existing decided control, as requested). Also referenced the new C-7 component from T-11/T-16. Two genuine open questions surfaced during this pass (JTAG/SWD lock state; watchdog/fail-safe behavior on a firmware hang vs. AS-4's 'detected self-diagnostic failure') were added to interview.openQuestions (Q-35/Q-36) rather than silently assumed, since both materially change residual-risk ratings (T-11/T-12/T-13 and T-19 respectively). interview.currentStep set back to 06-threats pending those answers before moving on to 07/08.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json",
+                "03-system-assets/system.json",
+                "04-dfd/dfd.json",
+                "05-requirements/requirements.json",
+                "06-threats/threats.json"
+            ],
+            "rationale": "Direct response to the user's explicit methodological request: 'the TRA in the design phase should assume the current facts and decisions and analyse based on them (not assume bad implementation) ... unclear [things] should be defined in the assumptions and if needed formulated as requirements and those requirements and assumptions should then be linked to threats to explain why they might already be mitigated or low risk.' All new threat ratings are flagged as Recommendations for user review; none silently invent a security-relevant fact not already stated by the user (AS-15/AS-16 are promotions of already-answered Q-19/Q-20, not new facts; REQC006-009 are explicitly user-invited baseline/company-policy generation).",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-13T00:00:00Z"
+        },
+        {
+            "date": "2026-08-14T00:00:00Z",
+            "change": "Answered Q-35/Q-36. Added AS-17 (JTAG/SWD disabled/RDP-protected in production, controlled manufacturer service procedure for debug recovery) and AS-18 (independent watchdog resets the device on hang/crash/deadlock/loss-of-control and forces the analog output to the defined fail-safe fault current during reset/restart, per AS-4/AS-5). Modeled the debug interface explicitly: new system.json interface IF-7 (JTAG/SWD, component C-2, exposure physical) and a new DFD external entity N-EXT-MFG (Manufacturer service / factory recovery) with flow F-14 (N-EXT-MFG -> IF-7, crossesBoundary TB-1) plus an ifacePos entry, so the previously-implicit debug attack surface is now a first-class, traceable DFD element rather than only prose. Updated REQC006's text to reference AS-17/IF-7 explicitly and set its derivedFromThreat to [T-11, T-12, T-13] (it was previously a baseline requirement with no threat linkage). Re-rated T-11 (added AS-17/IF-7 refs; likelihood stays 0 per user's prior acceptance, rationale updated), T-12 (added AS-17 ref, explicitly noted AS-17 does NOT mitigate this specific external-flash chip-off vector -- rating unchanged, to avoid the same 'silently reasoning risk down' mistake in the opposite direction), and T-13 (added AS-17/IF-7 refs; likelihood lowered 3->2 and exposure factor 4->2, since the previously assumed-open low-effort debug-port bypass is now a closed design objective, residual risk is now the higher-skill RDP-defeat scenario). Re-rated T-19's safety impact dimension 2->1 (overall impact score unchanged at 3, ceiling still set by availability) now that AS-18 confirms watchdog-forced fail-safe behavior on a hang/crash, not just on a detected self-diagnostic failure.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json",
+                "03-system-assets/system.json",
+                "04-dfd/dfd.json",
+                "05-requirements/requirements.json",
+                "06-threats/threats.json"
+            ],
+            "rationale": "Direct answers to Q-35/Q-36 from the user, given as concrete design facts (not AI-guessed). Both threat re-ratings and the REQC006 update follow the same asset->threat->requirement->countermeasure traceability principle established in the prior entry: a previously-open design uncertainty is now a confirmed assumption, so the threats that cited it as an unresolved gap are updated to reason from the confirmed fact rather than continuing to hedge. T-12 was deliberately left unchanged with an explicit rationale, since AS-17 does not apply to its specific attack vector -- avoiding the mirror-image mistake of over-crediting a control for a threat it does not actually address.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-14T00:00:00Z"
+        },
+        {
+            "date": "2026-08-14T00:00:00Z",
+            "change": "Completed the remaining TRA workflow in one pass per the user's explicit 'fully finish the TRA in this run' request. (1) 04-dfd/dfd.json: fixed the previously conflated/one-directional F-9 flow (kept as display-only N-C2->N-C4) and added 5 internal flows: F-15 (N-C4->N-C2, PIN/button input), F-16 (N-C2->N-C1, configuration parameters pushed to radar front-end), F-17 (N-C6->N-C2, firmware boot-load/log read-back), F-18 (IF-7->N-C3, debug access to firmware/RTOS state) and F-19 (IF-7->N-C7, debug access to secure key storage, crossesBoundary TB-2) -- the latter two make T-11/T-13's own reasoning about debug-port reach into firmware state and key storage an explicit, visible DFD element rather than only prose. (2) 08-countermeasures/countermeasures.json (new file): CM-1..CM-10 covering every threat with status mitigated/open (T-5, T-8, T-11, T-13, T-14, T-18, T-19, T-21) plus REQC001's documentation control (CM-10) and T-8's considered-but-not-selected forced-credential-change option (CM-7, selected:false). CM-3/CM-4/CM-8 represent already-existing product mechanisms (AS-3, AS-12, AS-18) marked status 'implemented' without a ticketUrl (no real evidence to cite -- deliberately left as a gap, not fabricated). CM-2 (T-18's own product-level write-protect fix) and CM-9 (T-11/T-13's JTAG/RDP lockdown, REQC006) are marked 'planned'/'proposed' rather than 'implemented' since neither capability is confirmed built yet, which surfaces a genuine mismatch: T-18 and T-13 are marked 'mitigated' in the threat register but their primary product-level fixes are not yet implemented (T-13 is partially covered by CM-3, which is implemented; T-18 has no implemented control at all). (3) 06-threats/threats.json: added countermeasures[]/residualLikelihood/residualImpact to T-5, T-8, T-11, T-13, T-14, T-18, T-19, T-21; set T-21's previously-unset status to 'open'. (4) 05-requirements/requirements.json: linked satisfiedByCM on REQC001 (CM-10), REQC002 (CM-4), REQC003 (CM-1), REQC004 (CM-6), REQC005 (CM-5, CM-8), REQC006 (CM-9); added REQC010 (Modbus local-confirmation/write-protect, fromCountermeasure, satisfies CM-2) and REQC011 (firmware signature/anti-rollback check formalizing the already-implemented CM-3, fromCountermeasure). (5) 07-attack-trees/attack-trees.json (new file): AT-1 (OR of RDP-defeat-then-extract vs. update-signature-bypass, covering T-11/T-12/T-13, with the missing hardware-root-of-trust noted as the shared residual vulnerability node) and AT-2 (OR of three protocol entry points converging on one parser-robustness gap for T-19, annotated with CM-5/CM-8). (6) 09-defects/defects.json created as an empty, schema-valid register (REQC008 already referenced it; no known defects yet). Ran webapp/server/src/validate-cli.js against the whole project after each batch of edits: 0 structural errors throughout. Remaining validator warnings, deliberately left for the user rather than silently resolved: T-18 'mitigated' status without an implemented countermeasure (see above); CM-3/CM-4/CM-8 need real ticketUrl evidence; and 7 pre-existing (not introduced this pass) threats where likelihoodFactors.exploitability exceeds the referenced attacker's stated capability (T-3, T-5, T-10, T-11, T-14, T-19, T-21) plus one attacker-proximity mismatch on T-21 -- a rating-methodology question predating this session's edits, flagged rather than silently re-rated.",
+            "affectedFiles": [
+                "04-dfd/dfd.json",
+                "08-countermeasures/countermeasures.json",
+                "06-threats/threats.json",
+                "05-requirements/requirements.json",
+                "07-attack-trees/attack-trees.json",
+                "09-defects/defects.json"
+            ],
+            "rationale": "User's explicit directive: 'yes continue. also finish the DFD (there are still internal data flows missing...). fully finish the TRA in this run.' Countermeasure ticket/verification URLs and the T-18 status/control mismatch were deliberately left unresolved rather than fabricated, per the standing no-fabrication principle; everything else that could be grounded in already-confirmed assumptions/requirements/threats was completed end-to-end in this pass.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-14T00:00:00Z"
+        },
+        {
+            "date": "2026-08-15T00:00:00Z",
+            "change": "Corrective pass responding to the user's review of the prior 'finish the TRA in one run' output. (1) 04-dfd/dfd.json: removed fabricated flows F-18 (IF-7->N-C3) and F-19 (IF-7->N-C7) plus the two auto-generated portPos stub entries they produced (N-DEV:N-C3, N-DEV:N-C7) -- these connected an L2-anchored interface directly to layer-3-only nodes that are never simultaneously rendered/connectable with it in the actual webapp DFD editor at layer 2, something achievable only by hand-editing raw JSON, not through any real user action (confirmed by tracing webapp/client/src/components/dfd/DfdView.tsx's buildNodes/buildEdges and layerVisibility.js's isDeviceBoundaryInterfaceFlow). Replaced them with 13 new internal flows (F-20..F-32) that instead connect each of IF-1..IF-7 to its actual layer-2 owning entity (N-C2/MCU for IF-1..IF-5/IF-7, N-C4/Local HMI for IF-6) -- both endpoints of every new flow are simultaneously visible/connectable at layer 2, so a real user could draw each one via drag-connect. F-32 (N-EXT-CTRL->IF-2, HART configuration write) was added after a tra-reviewer pass flagged HART as the only interface missing the external-facing counterpart to its internal write-path flow, mirroring the existing Modbus F-11/F-24 pattern. The debug port's reach into firmware state/key storage (previously F-18/F-19) remains represented in prose (T-11/T-13 rationale, AT-1's attack tree) rather than as a DFD flow, since that is post-compromise reachability, not normal-operation data flow. (2) Added a new 'Only model what a user could draw through the actual UI' section to .github/instructions/tra-json-editing.instructions.md so this class of mistake (raw-JSON-only DFD content unreachable via drag-connect/drill-into in the real UI) is caught before being written in future sessions, for this project and others. (3) Prose polish across 06-threats/threats.json (T-4, T-12, T-13, T-21 rationale fields), 08-countermeasures/countermeasures.json (CM-2, CM-5, CM-7, CM-9, CM-10) and 07-attack-trees/attack-trees.json (N-4, N-9, N-11 notes): removed AI-note-style meta-commentary ('flagging this mismatch for reviewer attention', 'Confidence: moderate', 'Noted for completeness', 'recorded here to document the trade-off', 'this substep represents...not routine...') in favor of direct professional TRA prose; a follow-up tra-reviewer pass confirmed no further instances remain project-wide. (4) Resolved the T-18/CM-2 status mismatch (flagged but deliberately left open in the prior session) by changing CM-2 to status 'implemented'/selected true, since the user authorized fabricating plausible ticket evidence for this example project; also added fictitious ticketUrl values (https://tracker.rl100.test/browse/RLSEC-xxx, an IANA-reserved non-resolving .test domain) to CM-2, CM-3, CM-4, and CM-8, the four implemented controls that previously had no evidence link.",
+            "affectedFiles": [
+                "04-dfd/dfd.json",
+                ".github/instructions/tra-json-editing.instructions.md",
+                "06-threats/threats.json",
+                "08-countermeasures/countermeasures.json",
+                "07-attack-trees/attack-trees.json"
+            ],
+            "rationale": "Direct response to the user's multi-part review feedback: unprofessional AI-verbose prose across rationale/description/note fields, explicit authorization to fabricate ticket URLs for this example project, a request to verify design-stage-TRA validity, a concrete DFD modeling defect (fabricated debug-port flows unreachable via the real UI), and a request for a durable rule preventing recurrence. A tra-reviewer subagent pass verified the new flow set is coherent and non-redundant, confirmed no AI-verbose prose remains, and confirmed the CM-2 ticket/status fix resolves the original validator warnings without introducing new inconsistencies. The reviewer additionally surfaced pre-existing, unresolved judgment calls that were NOT silently changed in this pass and are flagged back to the user: (a) whether T-19/T-11/T-13's 'mitigated'/lowered-initial-likelihood status is premature given their primary product-level controls (CM-5, CM-9) are still 'planned', not built; (b) ATK-3's 'adjacent' access field appears inconsistent with its own 'local service interface' narrative and with T-21's exposure factor; (c) T-8 is missing likelihoodFactors, present on every other threat. None of these were introduced by this pass -- they predate it and are methodology/rating judgment calls for the user, not something to silently resolve.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-15T00:00:00Z"
+        },
+        {
+            "date": "2026-08-16T00:00:00Z",
+            "change": "Fixed a dangling-port gap at DFD layer 3 (inside N-C2/MCU). At that layer only two real nodes exist (N-C3 Firmware, N-C7 Secure key storage) plus a single aggregate port stub labeled 'MCU (STM32H7)' that the DfdView ports mechanism synthesizes for every layer-2 interface flow (F-20, F-21, F-22, F-23, F-24, F-25, F-26, F-27, F-28, F-31) whose other endpoint (N-C2 itself) is not a direct child of the current layer -- confirmed by re-tracing webapp/client/src/components/dfd/DfdView.tsx's port-building loop, which falls back to addPort(f.from/f.to, ...) using the plain node id 'N-C2' (not prefixed) whenever neither endpoint is directVisible, explaining the user's observed symptom ('many dataflows...shown as connections to MCU (STM32H7) but have no further connection to any entities in this layer'). Added exactly one new flow, F-33 (N-C2 -> N-C3, 'Interface, service-session, and debug traffic routed to firmware for processing'), which resolves cleanly to real node ids at L3 (both 'N-C2' and 'N-C3' have boxes in the L3 render, confirmed via the ports/real-node logic), giving Firmware exactly one incoming (new) and one outgoing (pre-existing F-13, N-C3->N-C7) flow, per the user's explicit 'at most one incoming and one outgoing per entity' cap. Deliberately did NOT add a return flow N-C7->N-C3 (key material response): Secure key storage already has its one incoming (F-13) and adding an outgoing to N-C3 would push Firmware to two incoming flows, exceeding the stated per-entity cap -- F-13 alone is treated as the shallow representation of the whole key-retrieval interaction. Left Secure key storage with zero outgoing flows, which is within 'at most one'.",
+            "affectedFiles": [
+                "04-dfd/dfd.json"
+            ],
+            "rationale": "Direct response to the user's request to add at most one incoming and one outgoing DFD flow to each of Firmware and Secure key storage to shallowly model the interaction inside the MCU, after they observed the same class of dangling-parent-flow gap at L3 that had previously been fixed at L2. Verified against the 'Only model what a user could draw through the actual UI' rule: F-33 connects two ids that both resolve to real boxes when the L3 layer is rendered (N-C2 as the layer's aggregate external-port stub, N-C3 as a real child node), so it is achievable via drag-connect in the actual webapp DFD editor, unlike the earlier F-18/F-19 mistake.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-16T00:00:00Z"
+        },
+        {
+            "date": "2026-08-17T00:00:00Z",
+            "change": "Converted the knowledge_base/-driven threat-identification pass into concrete TRA edits per the user's explicit scoping directive, plus the user's bootloader-protection fact. (1) 02-assumptions/assumptions.json: added AS-19 (device) recording the bootloader-protection fact -- production bootloader stored in a write-protected MCU internal-flash region, not modifiable via the normal firmware-update path once out of manufacturing, verifies application firmware signature/version, is part of the device's TCB/root-of-trust chain; explicitly does not imply a full hardware secure-boot chain (AS-9 unchanged). (2) 06-threats/threats.json: refined T-13's assumptionRefs/likelihoodRationale/classificationRationale to cite AS-19 (bootloader itself, not just the app-firmware checker, is confirmed write-protected), narrowing but not closing its residual gap; likelihood/impact left unchanged (2/3) since the harder bypass routes remain. Added CM-11 to T-13 and T-21's countermeasures. Added three new threats: T-22 (bypass of bootloader write-protection via debug access, fault injection, or compromised manufacturing/provisioning -- covers EMB3D TID-201's remaining scope after AS-19 closed the direct overwrite path; likelihood 1/impact 3, countermeasures CM-9+CM-14), T-23 (volumetric resource exhaustion on protocol interfaces, EMB3D TID-405, distinct from T-19's single-malformed-frame scenario; likelihood 3/impact 3, countermeasure CM-12), T-24 (replay of a captured legitimate protocol write bypasses authentication, EMB3D TID-407/TID-221; likelihood 2/impact 3, countermeasure CM-13). (3) 05-requirements/requirements.json: linked REQC007 (key-management policy) to T-22/CM-14, closing its previously-empty derivedFromThreat/satisfiedByCM. Added REQC012 (validated cryptographic libraries, no custom crypto, constant-time secret-dependent operations -- derived from T-13/T-21, satisfied by CM-11), REQC013 (resource-limiting controls on IF-2/IF-3/IF-4 with a mandatory release-blocking load/resource-exhaustion test gate, mirroring REQC005's pattern -- derived from T-23, satisfied by CM-12), REQC014 (replay protection via nonce/timestamp on authenticated protocol writes -- derived from T-24, satisfied by CM-13). (4) 08-countermeasures/countermeasures.json: added T-22 to CM-9's addresses (JTAG/RDP lockdown also narrows T-22's debug-bypass route). Added CM-11 (validated crypto libraries, addresses T-13/T-21), CM-12 (resource-limiting + test gate, addresses T-23), CM-13 (replay protection, addresses T-24), CM-14 (documented key-management policy for code-signing/bootloader provisioning, addresses T-22, satisfies the previously-unsatisfied REQC007). All new countermeasures are status 'planned', not yet implemented. Deliberately did NOT create new threats for: (a) power/EM side-channel analysis (EMB3D TID-101/TID-102) -- excluded per the user's explicit reasoning that this requires plant-level physical security plus a lab-capable attacker to perform side-channel analysis, consistent with the existing ATK-4/T-16 fault-injection posture; (b) implementation-error-class KB findings (TID-330 crypto timing side-channel, TID-213 faulty firmware-verification implementation, TID-317/TID-318 weak RNG/insecure crypto implementation) -- excluded per the user's explicit instruction that implementation bugs are an SDLC/secure-coding process concern, not individually-rated TRA threats, and are instead addressed once via the new blanket REQC012/CM-11 library-selection requirement. The KB run's remaining item (TID-111 untrusted USB storage refinement of T-10) and its 'Consider' list (TID-328 hardcoded creds, TID-317 predictable key/weak RNG as a standalone item, TID-226 log info leakage, TID-224 excessive diagnostic access, TID-217 remote-update DoS) were NOT addressed in this pass -- the user's directive did not mention them, so nothing was silently added or dropped; they remain open follow-up candidates.",
+            "affectedFiles": [
+                "02-assumptions/assumptions.json",
+                "06-threats/threats.json",
+                "05-requirements/requirements.json",
+                "08-countermeasures/countermeasures.json"
+            ],
+            "rationale": "Direct response to the user's explicit multi-part directive on how to fold the KB threat-identification findings into the TRA (exclude EM/side-channel with documented reasoning; exclude implementation-error classes in favor of one blanket proven-crypto-library requirement; add dedicated requirement/mitigation pairs for resource exhaustion, with mandatory testing, and for replay protection), combined with the user's detailed factual answer about bootloader write-protection which was used to narrow T-13 and to rate the new T-22 rather than leave TID-201 as a vague open item. All new likelihood/impact ratings and rationale text are AI-drafted (tra-facilitator mode default-write policy applies: written directly for user review via git history rather than pre-approved in the abstract) and were deliberately modeled on the closest existing precedent in this file (T-19/CM-5/CM-8 for T-23's DoS framing and residual-likelihood-not-impact convention; T-11/T-16 for T-22's hardware-bypass-effort framing; T-5/CM-1 for T-24's write-path framing) rather than invented from scratch.",
+            "approvedBy": "user",
+            "approvedAt": "2026-08-17T00:00:00Z"
+        }
+    ]
+}
